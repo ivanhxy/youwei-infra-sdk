@@ -5,9 +5,34 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 )
+
+func TestFilesExactKeyLookupPreservesKeyAndTerminalState(t *testing.T) {
+	const key = "task/a+b & result=1"
+	for _, status := range []string{FileStatusUploading, FileStatusActive, FileStatusFailed, FileStatusExpired, FileStatusDeleting, FileStatusDeleted} {
+		t.Run(status, func(t *testing.T) {
+			c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != "GET" || r.URL.Path != "/api/v1/files/by-idempotency-key" || r.URL.Query().Get("idempotency_key") != key || len(r.URL.Query()) != 1 {
+					t.Errorf("lookup changed identity: %s", r.URL.String())
+				}
+				_, _ = io.WriteString(w, `{"data":{"file_id":"original","status":"`+status+`","version_id":"v2","file_size_bytes":123}}`)
+			})
+			result, err := c.Files.LookupByIdempotencyKey(context.Background(), key)
+			if err != nil || result.Data.FileID != "original" || result.Data.Status != status || result.Data.VersionID != "v2" || result.Data.FileSizeBytes != 123 {
+				t.Fatalf("lookup: %+v %v", result, err)
+			}
+		})
+	}
+	c, _ := testClient(t, func(http.ResponseWriter, *http.Request) { t.Error("invalid key reached server") })
+	for _, key := range []string{"", strings.Repeat("x", 129), "bad\x00key"} {
+		if _, err := c.Files.LookupByIdempotencyKey(context.Background(), key); err == nil {
+			t.Fatal("invalid key accepted")
+		}
+	}
+}
 
 func TestFilesAuthorizeUploadPreservesContract(t *testing.T) {
 	c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {

@@ -4,6 +4,11 @@ SDK 与中台应用独立版本管理；Git 标签是版本的唯一权威来源
 
 修复提升 PATCH，兼容功能提升 MINOR。`v0.x` 的破坏性变更提升 MINOR 并列出迁移步骤；`v1` 起破坏性变更提升 MAJOR，`v2` 起 module/import 路径增加 `/v2`。各产品线固定具体版本，升级与回退遵循自身验收流程。
 
+## 未发布
+
+- 新增 `Files.LookupByIdempotencyKey`，以 `file.read` 权限读取当前应用下完全匹配的上传幂等键；包括已失败、过期和删除的文件，不创建上传、不签发临时凭证。
+- 需要中台支持 `GET /api/v1/files/by-idempotency-key?idempotency_key=...`；本地源码与测试通过不代表该接口已部署。
+
 ## v0.4.0 - 2026-11-05
 
 新增终端用户密码重置接口，对应中台 2.0.0 的 `POST /api/v1/identity/password/reset` 能力。接入前需管理员为应用开通 `identity.login` 能力（与密码注册、密码登录共用同一 scope）。

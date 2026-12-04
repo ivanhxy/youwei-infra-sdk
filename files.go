@@ -2,9 +2,11 @@ package infra
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -141,6 +143,16 @@ func (s *FilesService) Reconcile(ctx context.Context, fileID string) (*Response[
 
 func (s *FilesService) Get(ctx context.Context, fileID string) (*Response[File], error) {
 	return resource[File](ctx, s.client, http.MethodGet, "/api/v1/files", fileID, "", nil, nil)
+}
+
+// LookupByIdempotencyKey returns the exact original file for this authenticated
+// client, including terminal states. It does not issue upload credentials or
+// create a file. A missing association returns the center's NOT_FOUND error.
+func (s *FilesService) LookupByIdempotencyKey(ctx context.Context, key string) (*Response[File], error) {
+	if key == "" || len(key) > 128 || strings.ContainsRune(key, '\x00') {
+		return nil, errors.New("infra: invalid file idempotency key")
+	}
+	return call[File](ctx, s.client, http.MethodGet, "/api/v1/files/by-idempotency-key", url.Values{"idempotency_key": []string{key}}, nil)
 }
 
 func (s *FilesService) List(ctx context.Context, req ListFilesRequest) (*Response[FileList], error) {
