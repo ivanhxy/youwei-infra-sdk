@@ -1,6 +1,6 @@
 # 上传响应丢失后的文件找回
 
-状态：新增接口的本地源码，尚未发布 SDK 版本。
+状态：已随 SDK `v0.5.0` 发布（调用前需确认目标中台已部署 `GET /api/v1/files/by-idempotency-key` 接口）。
 
 使用上传时相同的 `idempotency_key` 调用 `client.Files.LookupByIdempotencyKey(ctx, key)`。SDK 使用认证应用身份和 `file.read` scope，发出 `GET /api/v1/files/by-idempotency-key?idempotency_key=...`。键按原值进行 URL 编码，不做模糊查询或自动去除空格。
 

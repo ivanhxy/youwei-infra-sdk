@@ -4,10 +4,15 @@ SDK 与中台应用独立版本管理；Git 标签是版本的唯一权威来源
 
 修复提升 PATCH，兼容功能提升 MINOR。`v0.x` 的破坏性变更提升 MINOR 并列出迁移步骤；`v1` 起破坏性变更提升 MAJOR，`v2` 起 module/import 路径增加 `/v2`。各产品线固定具体版本，升级与回退遵循自身验收流程。
 
-## 未发布
+## v0.5.0 - 2026-12-04
 
-- 新增 `Files.LookupByIdempotencyKey`，以 `file.read` 权限读取当前应用下完全匹配的上传幂等键；包括已失败、过期和删除的文件，不创建上传、不签发临时凭证。
-- 需要中台支持 `GET /api/v1/files/by-idempotency-key?idempotency_key=...`；本地源码与测试通过不代表该接口已部署。
+新增文件按上传幂等键精确找回接口，对应中台 `GET /api/v1/files/by-idempotency-key?idempotency_key=...` 能力（`file.read` scope）。
+
+- 新增 `Files.LookupByIdempotencyKey`：以当前认证应用身份和 `file.read` 权限精确查询完全匹配的上传幂等键；涵盖 `UPLOADING` / `ACTIVE` / `FAILED` / `EXPIRED` / `DELETING` / `DELETED` 全状态，不创建上传、不签发 STS 临时凭证。
+- 行为约定：键必填、长度 1-128 字节且不含 NUL 字节，原样 URL 编码不做模糊查询；跨应用不可见，缺失返回 `NOT_FOUND`。
+- 文档：新增 `docs/file-key-recovery.md` 记录恢复契约与状态处理顺序。
+
+新增方法为纯增量，不影响既有方法签名；从 v0.4.0 升级只需更新版本号（调用前需确认目标中台已部署匹配接口）。
 
 ## v0.4.0 - 2026-11-05
 
